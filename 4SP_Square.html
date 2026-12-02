@@ -627,15 +627,23 @@
       return { date: null, startTimeStr: '' };
     }
 
+    /* Only use the event's own uploaded image: an <img> stored under this page's
+       _jcr_content (…/event-name/_jcr_content/…/image.img.jpg/….jpg).
+       og:image is skipped on purpose — the CMS always fills it, with a generic
+       default when the event has no image. Returns '' if no real image exists,
+       so the slide shows a plain background instead. */
     function parseEventPageImage(doc, pageUrl) {
-      let src = meta(doc, 'og:image') || meta(doc, 'twitter:image:src') || meta(doc, 'twitter:image');
-      if (!src) {
-        const bodyImg = doc.querySelector('img[src*="_jcr_content"][src*="image.img"]')
-                     || doc.querySelector('.event-image img, main img, #content-main img');
-        src = bodyImg?.getAttribute('src') || '';
+      const base = pageUrl.pathname.replace(/\.html$/i, '') + '/_jcr_content/';
+      for (const img of doc.querySelectorAll('img')) {
+        const raw = img.getAttribute('src') || img.getAttribute('data-src') || '';
+        if (!raw) continue;
+        let abs;
+        try { abs = new URL(raw, pageUrl); } catch (e) { continue; }
+        if (abs.pathname.startsWith(base) && /\/image\.img\./i.test(abs.pathname)) {
+          return abs.toString();
+        }
       }
-      if (!src) return '';
-      try { return new URL(src, pageUrl).toString(); } catch (e) { return ''; }
+      return '';
     }
 
     function isValidEventUrl(str) {
