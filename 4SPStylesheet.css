@@ -1,0 +1,180 @@
+/* 4TH SPACE STYLE SHEET
+   In your page's <head>:  <link rel="stylesheet" href="4thspace.css">
+   Background:  blue by default. Add class="black" or class="white" to <body> or any section.
+   Signage:     add class="signage" to <body> for a full-screen 16:9 display. */
+
+@import url("https://use.typekit.net/paf7uxj.css");
+
+
+/* 1. COLOURS: change them here and everything follows */
+
+:root, .blue {
+  color-scheme: dark;
+  --bg: #2E3092;
+  --text: #ccc;
+  --strong: #fff;                     /* frame, buttons, links */
+  --field: rgba(255, 255, 255, 0.08);
+  --line: #a9aad6;                    /* field outlines */
+  --error: #ffb9b9;
+}
+
+.black {
+  color-scheme: dark;
+  --bg: #111;
+  --text: #ccc;
+  --strong: #fff;
+  --field: rgba(255, 255, 255, 0.08);
+  --line: #888;
+  --error: #ff9a9a;
+}
+
+.white {
+  color-scheme: light;
+  --bg: #fff;
+  --text: #111;
+  --strong: #2E3092;
+  --field: #fff;
+  --line: #666;
+  --error: #b00020;
+}
+
+
+/* 2. PAGE */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  border: 6px solid var(--strong);
+  font-family: "gill-sans-nova-condensed", "Gill Sans", "Gill Sans MT", sans-serif;
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+body, .blue, .black, .white {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+main, section { padding: clamp(28px, 5vw, 64px); }
+
+
+/* 3. TEXT */
+
+h1, h2, h3 { margin: 0 0 0.4em; line-height: 1; letter-spacing: 0; overflow-wrap: break-word; }
+h1 { font-size: clamp(44px, 9vw, 84px); }
+h2 { font-size: 40px; }
+h3 { font-size: 28px; }
+p  { margin: 0 0 1em; max-width: 65ch; }
+a  { color: var(--strong); }
+a:hover { text-decoration-thickness: 3px; }
+
+
+/* 4. FORM FIELDS */
+
+label { display: block; margin-bottom: 8px; font-size: 24px; line-height: 1.1; }
+
+input, select, textarea {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  min-height: 48px;
+  margin-bottom: 24px;
+  padding: 10px 14px;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background-color: var(--field);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+
+textarea { min-height: 130px; resize: vertical; }
+select option { color: #111; background: #fff; }
+::placeholder { color: inherit; opacity: 0.8; }
+
+input[type="checkbox"], input[type="radio"] {
+  display: inline-block;
+  width: 22px;
+  min-height: 0;
+  height: 22px;
+  margin: 0 8px 0 0;
+  vertical-align: -3px;
+  accent-color: var(--strong);
+}
+
+.error { color: var(--error); }
+
+
+/* 5. BUTTONS: <button>, or <a class="button">. Add "outline" for the quieter one. */
+
+button, .button {
+  display: inline-block;
+  min-height: 48px;
+  margin: 0 8px 10px 0;
+  padding: 10px 22px;
+  font: inherit;
+  font-weight: bold;
+  line-height: 1.2;
+  letter-spacing: inherit;
+  text-decoration: none;
+  color: var(--bg);
+  background: var(--strong);
+  border: 2px solid var(--strong);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:hover, .button:hover { opacity: 0.8; }
+.outline { color: var(--strong); background: transparent; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--strong); outline-offset: 3px; }
+
+
+/* 6. EVENT DETAILS */
+
+.event-date, .event-subtitle, .event-title, .event-description, .event-time {
+  margin: 0 0 16px;
+  line-height: 1.1;
+}
+
+.event-date        { font-size: 26px; font-weight: 100; font-style: italic; }
+.event-subtitle    { font-size: 28px; }
+.event-title       { font-size: clamp(40px, 7vw, 68px); font-weight: bold; line-height: 1; letter-spacing: 0; }
+.event-description { font-size: 26px; }
+.event-time        { font-size: 24px; }
+
+
+/* 7. SIGNAGE: sizes scale with the screen, so HD and 4K look the same */
+
+.signage { height: 100vh; border-width: 0.3125vw; overflow: hidden; }
+
+.signage .event {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  padding: 5.2vw;
+  background-size: cover;
+  background-position: center;
+}
+
+.signage .event > * { position: relative; max-width: 73%; margin: 0 0 1.6vw; }
+
+.signage .event-date        { font-size: 1.9vw; }
+.signage .event-subtitle    { font-size: 2vw; }
+.signage .event-title       { font-size: 6.25vw; max-width: 60%; }
+.signage .event-description { font-size: 2.7vw; }
+.signage .event-time        { font-size: 2.35vw; margin-bottom: 0; }
+
+/* Photo background: <div class="event photo" style="background-image:url(photo.jpg)">
+   The photo is darkened, so use it with the blue or black version. */
+.signage .photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
