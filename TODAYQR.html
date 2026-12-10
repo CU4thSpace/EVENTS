@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://use.typekit.net/paf7uxj.css">
+  <title>Concordia 4th Space — Event QR</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "gill-sans-nova-condensed", sans-serif;
+      background: #111;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      color: #ccc;
+    }
+
+    /* Same 16:9 frame + white border as the events page */
+    .frame {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 1920px;
+      max-height: 1080px;
+      box-sizing: border-box;
+      border: 6px solid white;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5.2%;
+      gap: 4%;
+      overflow: hidden;
+    }
+    @media (max-aspect-ratio: 16/9) { .frame { width: 100vw; height: calc(100vw * 9 / 16); } }
+    @media (min-aspect-ratio: 16/9) { .frame { width: calc(100vh * 16 / 9); height: 100vh; } }
+
+    .info {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.5rem, 2vw, 2rem);
+    }
+
+    .event-date {
+      font-size: clamp(0.75rem, 2.25vw, 2.25rem);
+      font-weight: 100;
+      font-style: italic;
+      line-height: 1;
+      opacity: 0.9;
+      letter-spacing: 0.02em;
+    }
+
+    .event-title {
+      font-size: clamp(1.8rem, 5.5vw, 5.5rem);
+      font-weight: bold;
+      line-height: 1;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .scan-cta {
+      font-size: clamp(1rem, 3.2vw, 3.2rem);
+      line-height: 1.1;
+      opacity: 0.9;
+    }
+
+    .scan-url {
+      font-size: clamp(0.7rem, 1.4vw, 1.4rem);
+      opacity: 0.6;
+      word-break: break-all;
+    }
+
+    /* Big QR: white tile (needed for reliable scanning), ~80% of frame height */
+    .qr-tile {
+      flex: 0 0 auto;
+      height: 80%;
+      aspect-ratio: 1 / 1;
+      background: #fff;
+      border-radius: 1.5%;
+      box-sizing: border-box;
+    }
+    .qr-tile svg { display: block; width: 100%; height: 100%; }
+
+    .emoji-eye { display: inline-block; width: 1em; height: 1em; vertical-align: middle; object-fit: contain; }
+    .no-break-look { white-space: nowrap; display: inline-block; }
+
+    #controls {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+    }
+    .ctl-button {
+      font-size: 2rem;
+      color: white;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      border-radius: 8px;
+      width: 50px;
+      height: 50px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .ctl-button:hover { background: rgba(255,255,255,0.4); }
+
+    .error { font-size: clamp(1rem, 3vw, 3rem); text-align: center; width: 100%; }
+  </style>
+</head>
+<body>
+
+  <div class="frame" id="frame">
+    <div class="info">
+      <div class="event-date" id="date"></div>
+      <div class="event-title" id="title"></div>
+      <div class="scan-cta">Scan for event details</div>
+      <div class="scan-url" id="displayUrl"></div>
+    </div>
+    <div class="qr-tile" id="qr"></div>
+  </div>
+
+  <div id="controls">
+    <button class="ctl-button" onclick="goBack()" title="Back to events">←</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const eventUrl = params.get('url') || '';
+    const title = params.get('title') || '';
+    const date = params.get('date') || '';
+    const backParam = params.get('back') || '';
+
+    // Fallback if no "back" was passed (e.g. page opened directly)
+    const DEFAULT_BACK_URL = 'https://cu4thspace.github.io/EVENTS/';
+
+    // Return to the events page with a fresh load (same-origin only)
+    function goBack() {
+      let target = DEFAULT_BACK_URL;
+      try {
+        const b = new URL(backParam, window.location.href);
+        if (backParam && b.origin === window.location.origin) target = b.toString();
+      } catch (e) { /* use default */ }
+      const url = new URL(target, window.location.href);
+      url.searchParams.set('_', Date.now());
+      window.location.replace(url.toString());
+    }
+
+    // Any clicker / arrow key returns to the events page
+    document.addEventListener('keydown', function (e) {
+      if (['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Escape', 'Backspace'].includes(e.key)) {
+        e.preventDefault();
+        goBack();
+      }
+    });
+
+    // If restored from the back/forward cache, force a real reload
+    window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // Same title treatment as the events page (👀 image + line break after colons)
+    function formatTitle(raw) {
+      const eye = '<img src="https://raw.githubusercontent.com/CU4thSpace/EVENTS/main/emoji-eyes.png" alt="👀" class="emoji-eye">';
+      return escapeHtml(raw)
+        .replace(/L👀([kK]:?)/g, (m, rest) => `<span class="no-break-look">L${eye}${rest}</span>`)
+        .replace(/:\s+/g, ':<br>');
+    }
+
+    // Build the QR as a crisp, scalable SVG
+    function renderQr(text) {
+      if (qrcode.stringToBytesFuncs && qrcode.stringToBytesFuncs['UTF-8']) {
+        qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+      }
+      const qr = qrcode(0, 'M');   // auto size, medium error correction
+      qr.addData(text);
+      qr.make();
+
+      const n = qr.getModuleCount();
+      const quiet = 4;             // quiet-zone modules (scanner margin)
+      const size = n + quiet * 2;
+      let path = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (qr.isDark(r, c)) path += `M${c + quiet},${r + quiet}h1v1h-1z`;
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code for ${escapeHtml(text)}">
+        <rect width="${size}" height="${size}" fill="#fff"/>
+        <path d="${path}" fill="#000"/>
+      </svg>`;
+    }
+
+    function shortUrl(u) {
+      try {
+        const x = new URL(u);
+        return (x.host + x.pathname).replace(/^www\./, '').replace(/\.html$/, '').replace(/\/$/, '');
+      } catch (e) { return u; }
+    }
+
+    if (!eventUrl) {
+      document.getElementById('frame').innerHTML = '<div class="error">No event link was provided for this QR code.</div>';
+    } else {
+      document.getElementById('date').textContent = date;
+      document.getElementById('title').innerHTML = formatTitle(title);
+      document.getElementById('displayUrl').textContent = shortUrl(eventUrl);
+      document.getElementById('qr').innerHTML = renderQr(eventUrl);
+
+      // Same long-title shrink rule as the events page
+      const maxLength = 25;
+      if (title.length > maxLength) {
+        const scale = Math.max(0.7, maxLength / title.length);
+        document.getElementById('title').style.fontSize =
+          `clamp(${1.8 * scale}rem, ${5.5 * scale}vw, ${5.5 * scale}rem)`;
+      }
+    }
+  </script>
+</body>
+</html>
