@@ -250,6 +250,7 @@
     <button class="zoom-button" onclick="changeZoom(-0.1)" title="Zoom out">−</button>
     <button class="zoom-button" onclick="changeZoom(0.1)" title="Zoom in">+</button>
     <button class="zoom-button" id="linkBtn" onclick="openCurrentEventLink()" title="Open event page">∗</button>
+    <button class="zoom-button" id="qrBtn" onclick="openQrPage()" title="Show QR code for this event"><span style="font-size: 1.3rem; font-weight: bold;">QR</span></button>
     <button class="zoom-button" id="wrapBtn" onclick="cycleTitleWidth()" title="Cycle title width">↵</button>
     <button class="zoom-button" onclick="window.location.href='https://cu4thspace.github.io/EVENTS/4WEEKS'" title="Open 4-week view">#</button>
     <button class="zoom-button" id="saveBtn" onclick="saveAsPng()" title="Save as PNG"><span style="font-size: 1.5rem;">⬇</span></button>
@@ -274,6 +275,12 @@
 
     // Where the clicker's "back" button (ArrowLeft / PageUp) should send the browser
     const CLICKER_BACK_URL = 'https://cu4thspace.github.io/LOWERTHIRDS/L3byCSV.html';
+
+    // Hosted QR page the QR button links out to
+    const QR_PAGE_URL = 'https://cu4thspace.github.io/EVENTS/TODAYQR.html';
+
+    // Coming back from the QR page with ?i=N resumes on that event (first load only)
+    let resumeIndexPending = true;
 
     // Navigate to a page while forcing a fresh load on the BrightSign:
     //  - a unique query string makes every visit look like a brand-new URL (defeats HTTP/bfcache reuse)
@@ -347,10 +354,33 @@
 
     function updateLinkButton() {
       const btn = document.getElementById('linkBtn');
+      const qrBtn = document.getElementById('qrBtn');
       const current = allEvents[currentEventIndex];
       const url = current?.dataset?.link;
       btn.disabled = !url;
       btn.title = url ? `Open event page: ${url}` : 'No link available';
+      qrBtn.disabled = !url;
+      qrBtn.title = url ? 'Show QR code for this event' : 'No link available for a QR code';
+    }
+
+    // Open the QR page for the event currently on screen
+    function openQrPage() {
+      const current = allEvents[currentEventIndex];
+      const link = current?.dataset?.link;
+      if (!link) return;
+
+      // Where the QR page should send us back to (this page, resuming on this event)
+      const back = new URL(window.location.href);
+      back.searchParams.delete('_');
+      back.searchParams.set('i', currentEventIndex);
+
+      const qr = new URL(QR_PAGE_URL, window.location.href);
+      qr.searchParams.set('url', link);
+      qr.searchParams.set('title', current.dataset.title || '');
+      qr.searchParams.set('date', current.dataset.date || '');
+      qr.searchParams.set('back', back.toString());
+      qr.searchParams.set('_', Date.now());   // fresh load on the BrightSign
+      window.location.replace(qr.toString());
     }
 
     // Logitech presenter remote + keyboard navigation
@@ -457,6 +487,7 @@
         if (itemLink) {
           eventDiv.dataset.link = itemLink;
         }
+        eventDiv.dataset.title = title;   // passed to the QR page
 
         const overlay = document.createElement('div');
         overlay.className = 'event-overlay';
@@ -465,6 +496,7 @@
         dateDiv.className = 'event-date';
         const options = { weekday: 'long', month: 'long', day: 'numeric' };
         dateDiv.textContent = eventDate.toLocaleDateString('en-US', options);
+        eventDiv.dataset.date = dateDiv.textContent;   // passed to the QR page
         overlay.appendChild(dateDiv);
 
         // ---- Subtitle (between date and title). Text is set at the top of the script. ----
@@ -505,8 +537,16 @@
 
       allEvents = eventDivs;
       currentEventIndex = 0;
+
+      // Resume on the event we left for the QR page (first load only)
+      if (resumeIndexPending) {
+        resumeIndexPending = false;
+        const i = parseInt(new URLSearchParams(window.location.search).get('i'), 10);
+        if (Number.isInteger(i) && i >= 0 && i < eventDivs.length) currentEventIndex = i;
+      }
+
       if (eventDivs.length > 0) {
-        eventDivs[0].classList.add('visible');
+        eventDivs[currentEventIndex].classList.add('visible');
       }
 
       const overlays = document.querySelectorAll('.event-overlay');
